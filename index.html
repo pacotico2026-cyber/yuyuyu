@@ -325,6 +325,32 @@ html,body,.PWrapper{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;font-op
         text-shadow: 0 0 10px rgba(100,217,255,0.8),0 0 20px rgba(100,217,255,0.6),0 0 30px rgba(100,217,255,0.4),0 2px 4px rgba(0,0,0,0.3);
     }
 
+    /* Fallback del banner cuando la imagen de i.ibb.co no carga. Sigue el
+       --menu-color que este puesto, asi que no hay un color de marca fijo. */
+    .PWrapper .PBanner .CustomBanner.theme-rata {
+        background:
+            radial-gradient(120% 140% at 50% 0%, rgba(var(--menu-color),0.22) 0%, rgba(0,0,0,0) 62%),
+            linear-gradient(135deg, #0b0406 0%, #180a0d 50%, #0b0406 100%);
+        background-size: 100% 100%;
+    }
+    .PWrapper .PBanner .CustomBanner.theme-rata .ESHAYText {
+        color: rgb(var(--menu-color));
+        font-size: 2.6vw;
+        letter-spacing: 0.28vw;
+        text-shadow:
+            0 0 10px rgba(var(--menu-color),0.75),
+            0 0 22px rgba(var(--menu-color),0.45),
+            0 2px 4px rgba(0,0,0,0.55);
+    }
+    .PWrapper .PBanner .CustomBanner.theme-rata .ESHAYSub {
+        position: absolute; left: 0; right: 0; bottom: .55vw;
+        z-index: 2; text-align: center;
+        font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+        font-weight: 600; font-size: .62vw; letter-spacing: .22vw;
+        text-transform: uppercase;
+        color: rgba(255,255,255,0.55);
+    }
+
     .PWrapper .PCategories {
         position: relative; display: flex;
         width: 100%; height: 1.6vw;
@@ -2055,9 +2081,10 @@ html.static-shark-ready .PWrapper.visible{opacity:1;visibility:visible;pointer-e
 <div class="Desc" id="descBox"><span id="descText"></span></div>
 <div class="PWrapper" id="cluster">
   <div class="PBanner" id="banner">
-    <img id="bannerImg" src="__BANNER_URL__" alt="" draggable="false" referrerpolicy="no-referrer" decoding="async"/>
-    <div class="CustomBanner theme-cyber" id="bannerFallback" style="display:none" aria-hidden="true">
-      <div class="ESHAYText">STATIC</div>
+    <img id="bannerImg" src="https://i.ibb.co/21w81J9V/LA-RATA-MENU-MAFIA-1024x410.png" alt="" draggable="false" referrerpolicy="no-referrer" decoding="async"/>
+    <div class="CustomBanner theme-rata" id="bannerFallback" style="display:none" aria-hidden="true">
+      <div class="ESHAYText">LA RATA</div>
+      <div class="ESHAYSub">Mafia</div>
     </div>
   </div>
   <div class="PElements">
