@@ -1452,9 +1452,20 @@ html[data-theme="jamaica"]{--menu-color:224, 158, 17;}
 /* ── Mayhem 1-1 show/hide: per-element .visible / .hiding, JS setTimeout stagger ── */
 /* Root wrapper uses opacity+visibility only (transform is locked by INDEX_POS_LOCK !important).
    The scale(0.95→1) feel comes from the child elements' translateY animations instead. */
-.PWrapper{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0.3s;}
-.PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0s;}
-.PWrapper.hiding{opacity:0;pointer-events:none;}
+/* PERF (2026-12-05): con el menu cerrado esto se quedaba en opacity:0 +
+   visibility:hidden, y con visibility:hidden el arbol entero sigue en el layout y
+   sigue compuesto: cada fila, cada box-shadow y la capa del filter: drop-shadow del
+   wrapper siguen vivas toda la sesion. El CEF mantiene esa superficie y el ejecutor
+   compone la textura del DUI cada frame, estuviera el menu abierto o cerrado.
+   content-visibility:hidden salta el layout y el pintado de todo el subarbol sin
+   tocar la transicion de opacidad del propio wrapper, que es lo que da el fundido.
+   Si el CEF del ejecutor no lo soporta, la propiedad se ignora y no rompe nada.
+   staticRender tambien lo pone en linea al abrir, ANTES de medir filas (L3337):
+   con el subarbol saltado offsetHeight devuelve 0 y la barra de seleccion saldria
+   mal en el primer frame. */
+.PWrapper{opacity:0;visibility:hidden;pointer-events:none;content-visibility:hidden;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0.3s;}
+.PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;content-visibility:visible;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0s;}
+.PWrapper.hiding{opacity:0;pointer-events:none;content-visibility:visible;}
 html.static-shark-ready .PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;}
 /* Banner — slides down from -0.9vh, same 0.3s cubic-bezier as Mayhem #header-wrapper */
 .PWrapper .PBanner{opacity:0;transform:translateY(-0.9vh);transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),transform 0.3s cubic-bezier(0.4,0,0.2,1);}
@@ -3335,6 +3346,11 @@ function S(inner){
 
       if(open && !wasVisible){
         // ── SHOW (Mayhem showMenu 1-1) ──
+        /* PERF (2026-12-05): quitar content-visibility:hidden AQUI, sincrono y antes
+           de que el resto de staticRender mida alturas de fila. La clase .visible
+           entra dentro del rAF de abajo para que la transicion de opacidad corra, y
+           si esperaramos a eso las medidas de este mismo render leerian 0. */
+        cluster.style.contentVisibility = 'visible';
         if(window.__staticHideTimer){clearTimeout(window.__staticHideTimer);window.__staticHideTimer=null;}
         // Strip any leftover hiding/visible from all
         [cluster].concat(_children).forEach(function(el){if(el){el.classList.remove('hiding','visible');}});
@@ -3366,10 +3382,16 @@ function S(inner){
           [cluster].concat(_children).forEach(function(el){
             if(el){el.classList.remove('hiding','visible');}
           });
+          /* PERF (2026-12-05): se borra el valor en linea para que vuelva a mandar
+             el content-visibility:hidden del CSS y el CEF deje de componer el
+             subarbol. Va aqui, no al empezar a ocultar, porque el fundido de 300 ms
+             tiene que seguir viendose. */
+          cluster.style.contentVisibility = '';
           window.__staticHideTimer=null;
         },300);
       } else if(!open && !wasVisible){
         [cluster].concat(_children).forEach(function(el){if(el){el.classList.remove('visible','hiding');}});
+        cluster.style.contentVisibility = '';
       }
       const isKeybind = s.mode==='keybind';
       cluster.classList.toggle('keybind-mode', isKeybind);
