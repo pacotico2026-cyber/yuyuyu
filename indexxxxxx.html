@@ -3614,30 +3614,7 @@ function S(inner){
         p=typeof d.text==='string' ? (function(){ try{return JSON.parse(d.text);}catch(_){return null;} })() : d.text;
       }
       if(typeof p==='string'){ try{p=JSON.parse(p);}catch(_){return;} }
-      if(p){
-        // STREAM: gen del render vigente. Los lotes de filas que lleguen con otro
-        // gen pertenecen a un render ya superado y se descartan en rowsChunk.
-        window.__staticStreamGen = (d.streamGen==null) ? null : Number(d.streamGen);
-        window.staticRender(p);
-      }
-    }
-    else if(d.action==='rowsChunk'){
-      // STREAM: la cola de filas llega por tandas despues del primer pintado, que
-      // solo trajo la primera pantalla. Cada lote se escribe en su hueco por
-      // indice y se repinta por la via normal, que solo monta las filas visibles.
-      const st=window.__staticLastState;
-      if(!st || window.__staticStreamGen==null) return;
-      if(Number(d.gen)!==Number(window.__staticStreamGen)) return;
-      let chunk=d.rowsJson;
-      if(typeof chunk==='string'){ try{chunk=JSON.parse(chunk);}catch(_){return;} }
-      if(!Array.isArray(chunk) || !chunk.length) return;
-      if(!Array.isArray(st.rows)) st.rows=[];
-      const at=Math.max(0, Number(d.start)||0);
-      // Un lote fuera de orden dejaria huecos en el array: se descarta, y el
-      // siguiente render completo repone la lista entera.
-      if(at > st.rows.length) return;
-      for(let i=0;i<chunk.length;i++) st.rows[at+i]=chunk[i];
-      if(typeof window.staticRender==='function') window.staticRender(st);
+      if(p) window.staticRender(p);
     }
     else if(d.action==='forceVisible'){
       document.documentElement.classList.add('static-shark-ready');
@@ -3847,6 +3824,23 @@ function S(inner){
     window.__staticWWUpdate=function(p){ paint(p); };
     window.__staticWWHide=function(){ root.classList.remove('on'); };
   })();
+/* FIX: pasteFromClipboard llamaba a sanitizePasteText y esa funcion no estaba
+   definida en ninguna parte del documento ni se inyectaba nunca desde Lua, asi
+   que la linea lanzaba ReferenceError y se comia el pegado entero. Mismas
+   reglas que Menu.sanitize_paste_text del lado Lua: fuera los caracteres de
+   control, fuera lo que no sea ASCII imprimible, y tope de 4000. */
+function sanitizePasteText(text){
+  if(typeof text!=='string') return '';
+  let out='';
+  for(let i=0;i<text.length;i++){
+    const c=text.charCodeAt(i);
+    if(c>=32&&c<=126) out+=text[i];
+  }
+  out=out.replace(/\s+/g,' ').trim();
+  if(out.length>4000) out=out.slice(0,4000);
+  return out;
+}
+
 async function pasteFromClipboard(){
     let text='';
     try{
