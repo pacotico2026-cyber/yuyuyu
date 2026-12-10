@@ -1493,14 +1493,16 @@ html[data-theme="jamaica"]{--menu-color:224, 158, 17;}
    staticRender tambien lo pone en linea al abrir, ANTES de medir filas (L3337):
    con el subarbol saltado offsetHeight devuelve 0 y la barra de seleccion saldria
    mal en el primer frame. */
-/* content-visibility:hidden retirado: dejaba el subarbol saltado en el
-   layout/paint y el re-render de Enter -> Settings aterrizaba en una
-   superficie que el navegador no re-componia. Quedan solo opacity +
-   visibility (como el baseline). Perdemos un poco del ahorro de fps del
-   menu cerrado pero el Enter a secciones vuelve a abrir siempre. */
-.PWrapper{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0.3s;}
-.PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0s;}
-.PWrapper.hiding{opacity:0;pointer-events:none;}
+/* content-visibility:hidden con menu cerrado = el ahorro de fps grande (el
+   CEF deja de componer el subarbol cada frame). El riesgo que tenia era que
+   un render midiera alturas de fila con el subarbol saltado (offsetHeight 0)
+   y dejara el menu sin dibujar. Blindaje: contain-intrinsic-size da una
+   altura estable al estado saltado, y staticRender fuerza content-visibility
+   visible inline en TODO render con el menu abierto (no solo en el primero),
+   antes de medir. Asi vuelve el fps y el Enter a secciones abre siempre. */
+.PWrapper{opacity:0;visibility:hidden;pointer-events:none;content-visibility:hidden;contain-intrinsic-size:auto 30vw;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0.3s;}
+.PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;content-visibility:visible;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0s;}
+.PWrapper.hiding{opacity:0;pointer-events:none;content-visibility:visible;}
 html.static-shark-ready .PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;}
 /* Banner — slides down from -0.9vh, same 0.3s cubic-bezier as Mayhem #header-wrapper */
 .PWrapper .PBanner{opacity:0;transform:translateY(-0.9vh);transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),transform 0.3s cubic-bezier(0.4,0,0.2,1);}
@@ -3402,7 +3404,12 @@ function S(inner){
           if(_scroll) setTimeout(function(){_scroll.classList.add('visible');}, 100);
         });
       } else if(open && wasVisible){
-        // Already visible — ensure all children also have .visible, strip any .hiding
+        // Already visible — ensure all children also have .visible, strip any .hiding.
+        // FIX: forzar content-visibility visible inline AQUI tambien, sincrono y antes
+        // de que el resto de staticRender mida alturas de fila. El primer-abrir ya lo
+        // hacia (L3384); sin esto, un re-render (Enter a una seccion, cambio de tab)
+        // podia medir con el subarbol aun saltado -> alturas 0 -> seccion sin dibujar.
+        cluster.style.contentVisibility = 'visible';
         [cluster].concat(_children).forEach(function(el){
           if(el){el.classList.remove('hiding');if(!el.classList.contains('visible'))el.classList.add('visible');}
         });
