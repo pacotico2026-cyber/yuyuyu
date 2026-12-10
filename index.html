@@ -1493,9 +1493,14 @@ html[data-theme="jamaica"]{--menu-color:224, 158, 17;}
    staticRender tambien lo pone en linea al abrir, ANTES de medir filas (L3337):
    con el subarbol saltado offsetHeight devuelve 0 y la barra de seleccion saldria
    mal en el primer frame. */
-.PWrapper{opacity:0;visibility:hidden;pointer-events:none;content-visibility:hidden;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0.3s;}
-.PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;content-visibility:visible;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0s;}
-.PWrapper.hiding{opacity:0;pointer-events:none;content-visibility:visible;}
+/* content-visibility:hidden retirado: dejaba el subarbol saltado en el
+   layout/paint y el re-render de Enter -> Settings aterrizaba en una
+   superficie que el navegador no re-componia. Quedan solo opacity +
+   visibility (como el baseline). Perdemos un poco del ahorro de fps del
+   menu cerrado pero el Enter a secciones vuelve a abrir siempre. */
+.PWrapper{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0.3s;}
+.PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),visibility 0s linear 0s;}
+.PWrapper.hiding{opacity:0;pointer-events:none;}
 html.static-shark-ready .PWrapper.visible{opacity:1;visibility:visible;pointer-events:auto;}
 /* Banner — slides down from -0.9vh, same 0.3s cubic-bezier as Mayhem #header-wrapper */
 .PWrapper .PBanner{opacity:0;transform:translateY(-0.9vh);transition:opacity 0.3s cubic-bezier(0.4,0,0.2,1),transform 0.3s cubic-bezier(0.4,0,0.2,1);}
